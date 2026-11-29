@@ -203,6 +203,9 @@ gtag('config', 'G-XHFCKDSCD2', { 'anonymize_ip': true, 'send_page_view': true })
         <li><strong>Ambient derating</strong> — the selected factor is applied to the <em>machine's</em> output, not to your demand, which is why the recommended capacity goes up in a hot room rather than the ice requirement going down.</li>
       </ul>
       <div class="note">These are planning figures, not guarantees. A week of measured consumption beats any table — if you have the number, use the "I know my daily requirement" option and skip the estimate.</div>
+      <h2>Use the method in your own code</h2>
+      <p>The same calculation is published as an open-source library — dependency-free JavaScript and Python, with the test suite for both. If you want to check the coefficients, embed the logic in your own tool, or fork it for a different venue type, the code is here: <a href="https://github.com/Henry-yonchen/ice-machine-sizing" target="_blank" rel="noopener">ice-machine-sizing on GitHub</a>.</p>
+      <p>It returns every step rather than a single figure, so nothing in the arithmetic is hidden.</p>
     </div>
   </div>
 </section>
