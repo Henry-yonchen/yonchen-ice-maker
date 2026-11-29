@@ -3945,13 +3945,38 @@ gtag('config', 'G-XHFCKDSCD2', { 'anonymize_ip': true, 'send_page_view': true })
             return el ? el.value.trim() : '';
         };
 
+        // If the visitor arrived from a model or series page, carry that context into the form
+        (function () {
+            var ref = document.referrer || '';
+            var m = ref.match(/\/products\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/);
+            var series = m ? m[1] : (ref.match(/\/products\/([a-z0-9-]+)\/?$/) || [])[1];
+            var model = m ? m[2] : '';
+            var iceMap = {
+                'cube-ice-machine': 'cube', 'commercial-ice-maker': 'cube',
+                'flake-ice-machine': 'flake', 'nugget-ice-machine': 'nugget',
+                'portable-ice-maker': 'cube', 'ai-smart-ice-maker': 'cube'
+            };
+            var msgEl = form.querySelector('[name="message"]');
+            var iceEl = form.querySelector('[name="ice_type"]');
+            if (model && msgEl && !msgEl.value) {
+                msgEl.value = 'I would like a quotation for the ' + model.toUpperCase() + '.';
+            } else if (series && msgEl && !msgEl.value) {
+                msgEl.value = 'I would like a quotation for a machine from the ' + series.replace(/-/g, ' ') + ' range.';
+            }
+            if (series && iceEl && iceMap[series]) {
+                iceEl.value = iceMap[series];
+            }
+        })();
+
         form.addEventListener('submit', function (e) {
             const key = keyField ? keyField.value : '';
 
-            // No access key configured yet -> open the visitor's mail client, pre-filled
+            // No access key configured -> offer WhatsApp first, email as the alternative
             if (!key || key.indexOf('REPLACE') === 0) {
                 e.preventDefault();
                 const body = [
+                    'Quotation request from website',
+                    '',
                     'Name: ' + val('name'),
                     'Company: ' + val('company'),
                     'Email: ' + val('email'),
@@ -3963,13 +3988,34 @@ gtag('config', 'G-XHFCKDSCD2', { 'anonymize_ip': true, 'send_page_view': true })
                     val('message')
                 ].join('\n');
                 const subject = 'Quotation request — ' + (val('company') || val('name') || 'website');
-                document.dispatchEvent(new CustomEvent('yc_lead', { detail: { method: 'mailto_client' } }));
-                const original = btn.textContent;
-                window.location.href = 'mailto:henry@yonchen-icemaker.com'
-                    + '?subject=' + encodeURIComponent(subject)
-                    + '&body=' + encodeURIComponent(body);
-                btn.textContent = 'Opening your email app…';
-                setTimeout(function () { btn.textContent = original; }, 4000);
+
+                let panel = document.getElementById('sendChoice');
+                if (!panel) {
+                    panel = document.createElement('div');
+                    panel.id = 'sendChoice';
+                    panel.style.cssText = 'margin-top:18px;padding:18px;border:1px solid #DDE1E7;border-radius:12px;background:#F8FAFC';
+                    form.appendChild(panel);
+                }
+                panel.innerHTML =
+                    '<p style="margin:0 0 12px;font-size:.9rem;color:#0A1628;font-weight:700">Your enquiry is ready — choose how to send it</p>' +
+                    '<a id="waSend" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;background:#25D366;color:#fff;padding:14px;border-radius:8px;font-weight:700;font-size:.95rem;text-decoration:none;margin-bottom:10px">Send on WhatsApp — fastest</a>' +
+                    '<a id="mailSend" href="#" style="display:block;text-align:center;background:#fff;color:#0A1628;border:1px solid #DDE1E7;padding:12px;border-radius:8px;font-weight:600;font-size:.9rem;text-decoration:none">Send by email instead</a>' +
+                    '<p style="margin:12px 0 0;font-size:.75rem;color:#6B7280;line-height:1.5">Both carry the same details. WhatsApp usually gets an answer within a few hours; email within one working day.</p>';
+
+                const waLink = panel.querySelector('#waSend');
+                const mailLink = panel.querySelector('#mailSend');
+                waLink.href = 'https://wa.me/8613646949143?text=' + encodeURIComponent(body);
+                mailLink.href = 'mailto:henry@yonchen-icemaker.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+
+                waLink.addEventListener('click', function () {
+                    document.dispatchEvent(new CustomEvent('yc_lead', { detail: { method: 'whatsapp' } }));
+                });
+                mailLink.addEventListener('click', function () {
+                    document.dispatchEvent(new CustomEvent('yc_lead', { detail: { method: 'mailto_client' } }));
+                });
+
+                document.dispatchEvent(new CustomEvent('yc_lead_panel', {}));
+                panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }
 
@@ -4047,11 +4093,16 @@ gtag('config', 'G-XHFCKDSCD2', { 'anonymize_ip': true, 'send_page_view': true })
     });
   });
 
+  document.addEventListener('yc_lead_panel', function(){
+    send('lead_panel_shown', { page_path: location.pathname });
+  });
+
   document.addEventListener('click', function(e){
     var a = e.target && e.target.closest ? e.target.closest('a') : null;
     if (!a) return;
     var href = a.getAttribute('href') || '';
     if (href.indexOf('wa.me') > -1) {
+      if (a.id === 'waSend') return;  // counted as generate_lead[whatsapp] instead
       send('whatsapp_click', { page_path: location.pathname,
         placement: a.id === 'waFloat' ? 'float_button' : 'inline_link' });
     } else if (href.indexOf('mailto:') === 0) {

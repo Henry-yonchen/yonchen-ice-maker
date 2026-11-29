@@ -391,11 +391,16 @@ window.addEventListener('scroll',function(){
     });
   });
 
+  document.addEventListener('yc_lead_panel', function(){
+    send('lead_panel_shown', { page_path: location.pathname });
+  });
+
   document.addEventListener('click', function(e){
     var a = e.target && e.target.closest ? e.target.closest('a') : null;
     if (!a) return;
     var href = a.getAttribute('href') || '';
     if (href.indexOf('wa.me') > -1) {
+      if (a.id === 'waSend') return;  // counted as generate_lead[whatsapp] instead
       send('whatsapp_click', { page_path: location.pathname,
         placement: a.id === 'waFloat' ? 'float_button' : 'inline_link' });
     } else if (href.indexOf('mailto:') === 0) {
